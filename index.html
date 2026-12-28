@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jingyu Weng</title>
-<meta name="claude:search" content="A personal portfolio website for a computer engineering graduate. Visitors read about GPU programming, signal processing and embedded projects, education, skills and education, and find contact details. It has a deep teal hero with an illustrated chip-and-waveform graphic and clean project cards below, like a developer resume site.">
+<meta name="claude:search" content="A personal portfolio website for a computer engineering graduate. Visitors read about GPU programming, signal processing and embedded projects, education and skills, and find contact details. It has a deep teal hero with an illustrated chip-and-waveform graphic and clean project cards below, like a developer resume site.">
 <meta name="description" content="Jingyu Weng, computer engineer. University of Michigan, BSE Computer Engineering. GPU programming, signal processing and embedded systems.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -62,29 +62,47 @@ section h2{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
 .alt{background:var(--panel)}
 
 /* projects */
-.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-@media(max-width:860px){.feat{grid-template-columns:1fr}}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:14px}
-.card h3{font-size:24px}
+@property --p{syntax:"<percentage>";inherits:true;initial-value:34%}
 .meta{font-size:14px;color:var(--soft)}
-.card ul{margin:0;padding-left:1.1em;color:var(--soft)}
-.card li{margin:6px 0}
-.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
-.tags span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
-.read{font-weight:600;color:var(--acc);text-underline-offset:4px;padding-block:8px;align-self:start}
-.big{font-family:"Space Grotesk";font-size:clamp(40px,5vw,56px);font-weight:700;color:var(--acc);line-height:1}
-.bars{display:grid;gap:8px;font-size:14px}
-.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;align-items:center;gap:10px}
-.bar i{display:block;height:12px;border-radius:6px;background:var(--field)}
-.bar i.a{background:var(--acc)}
-.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.stats div{background:var(--panel);border-radius:12px;padding:12px}
-.stats b{display:block;font-family:"Space Grotesk";font-size:clamp(20px,2.2vw,26px);color:var(--acc);line-height:1.1}
-.stats small{font-size:13px;color:var(--soft)}
-.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
-@media(max-width:860px){.more{grid-template-columns:1fr}}
-.more .card h3{font-size:20px}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,2.6vw,32px)}
+@media(max-width:860px){.feat{grid-template-columns:minmax(0,1fr)}}
+.proj{position:relative;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .2s,box-shadow .2s,transform .2s}
+.proj h3{font-size:clamp(22px,2.3vw,27px);line-height:1.15;text-wrap:balance}
+.proj h3 a{text-decoration:none;outline:none}
+.proj h3 a::after{content:"";position:absolute;inset:0;z-index:1}
+.proj:hover{border-color:var(--acc);box-shadow:0 14px 34px #0f4c5c26;transform:translateY(-3px)}
+.proj:active{transform:none}
+.proj:has(a:focus-visible){outline:3px solid var(--acc);outline-offset:3px}
+.shot{background:#0b3a46;color:#d6eaea;font-size:14px}
+.shot .view{aspect-ratio:377/190;position:relative;overflow:hidden}
+.shot .cap{display:flex;justify-content:space-between;gap:16px;padding:10px clamp(18px,2.6vw,28px);border-top:1px solid #ffffff1a}
+.passes{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.8vw,20px);padding:0 clamp(18px,2.6vw,28px)}
+.passes .one{height:clamp(12px,1.7vw,20px);border-radius:3px;background:#5fb3b8;transform-origin:left}
+.passes .many{display:grid;grid-template-columns:repeat(19,minmax(0,1fr));gap:clamp(2px,.35vw,4px)}
+.passes .many i{aspect-ratio:1.25;border-radius:3px;background:#ff7a5c}
+.plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.plate .after{clip-path:inset(0 0 0 var(--p))}
+.plate::after{content:"";position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1.5px;background:#ff7a5c}
+.play .one{animation:grow 2.1s linear both}
+.play .many i{animation:lit .12s linear both;animation-delay:calc(var(--i)*18ms)}
+.play .plate{animation:sweep 2.2s ease-in-out}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes lit{from{background:#ffffff1a}}
+@keyframes sweep{30%{--p:96%}72%{--p:4%}}
+.body{display:flex;flex-direction:column;flex:1;gap:12px;padding:clamp(18px,2.6vw,28px)}
+.body p{margin:0;color:var(--soft)}
+.body .result{color:var(--ink)}
+.result b{display:block;font:700 clamp(28px,3.3vw,40px)/1.1 "Space Grotesk",Inter,sans-serif;color:var(--acc);letter-spacing:-.01em}
+.go{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-weight:600}
+.go svg{flex:none;width:44px;height:44px;padding:12px;border-radius:50%;background:var(--field);color:#fff;transition:background-color .2s,transform .2s}
+.proj:hover .go svg{background:var(--acc);transform:translateX(4px)}
+.other{margin-top:clamp(40px,5vw,60px)}
+.other>h3{font-size:22px;margin-bottom:16px}
+.other ul{list-style:none;margin:0;padding:0}
+.other li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.7fr) 6em;gap:4px 32px;padding:16px 0;border-top:1px solid var(--line)}
+.other li span{color:var(--soft)}
+.other li span:last-child{text-align:right}
+@media(max-width:860px){.other li span:last-child{text-align:left}.other li{grid-template-columns:minmax(0,1fr)}}
 
 /* experience / education */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
@@ -95,11 +113,12 @@ section h2{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
 .course span{font-size:14px;padding:6px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 
 /* skills */
-.skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-@media(max-width:860px){.skills{grid-template-columns:1fr}}
-.skills h3{font-size:18px;margin-bottom:12px}
+.skills{margin:0}
+.skills>div{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:12px 32px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
+@media(max-width:860px){.skills>div{grid-template-columns:minmax(0,1fr)}}
+.skills h3{font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips span{padding:7px 13px;border-radius:999px;background:var(--panel);font-size:15px;font-weight:500}
+.chips span{padding:7px 13px;border-radius:20px;background:var(--panel);font-size:15px;font-weight:500}
 .chips span.k{background:var(--field);color:var(--fieldInk)}
 
 /* contact */
@@ -149,57 +168,42 @@ footer .wrap{padding-block:20px}
     <p class="lede">From GPU kernels to real-time image restoration, most of my work sits where hardware meets algorithms.</p>
 
     <div class="feat">
-      <article class="card">
-        <div class="meta">January 2026 to May 2026 · Individual</div>
-        <h3>CUDA-optimized CNN forward pass</h3>
-        <div class="big">100×+ faster</div>
-        <div class="bars" aria-label="Combined runtime before and after optimization">
-          <div class="bar"><span>Baseline</span><i style="width:100%"></i><em>13.5 s</em></div>
-          <div class="bar"><span>Optimized</span><i class="a" style="width:1.2%;min-width:4px"></i><em>~0.118 s</em></div>
+      <article class="proj">
+        <div class="shot" aria-hidden="true">
+          <div class="view passes"><div class="one"></div><div class="many" id="many"></div></div>
+          <div class="cap"><span>1 pass, starter code</span><span>113 passes, optimized</span></div>
         </div>
-        <ul>
-          <li>Wrote custom CUDA kernels in C++ for the forward pass of a two-layer convolutional neural network, implementing five GPU optimizations on my own.</li>
-          <li>Used constant memory for weights, shared-memory tiling, and layer-specific kernels with grouped output channels to cut redundant global memory reads.</li>
-          <li>Applied partial loop unrolling guided by NSight Compute profiling.</li>
-        </ul>
-        <div class="tags"><span>CUDA</span><span>C++</span><span>NSight Compute</span><span>GPU</span></div>
-        <a class="read" href="projects/cuda-cnn.html">Read how it works</a>
+        <div class="body">
+          <div class="meta">Individual · CUDA, C++, NSight Compute</div>
+          <h3><a href="projects/cuda-cnn.html">CUDA-optimized CNN forward pass</a></h3>
+          <p class="result"><b>13.5 s to 0.119 s</b>for one forward pass on the same GPU</p>
+          <p>How five optimizations made a neural network about 114 times faster, step by step.</p>
+          <div class="go" aria-hidden="true">View project<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14M11 4l6 6-6 6"/></svg></div>
+        </div>
       </article>
 
-      <article class="card">
-        <div class="meta">August 2026 to December 2026 · Team of 3</div>
-        <h3>DSP license plate deblurring on Raspberry Pi</h3>
-        <div class="stats">
-          <div><b>100</b><small>test images analyzed</small></div>
-          <div><b>2</b><small>regressions only</small></div>
-          <div><b>187 to 295</b><small>characters read correctly, out of 600</small></div>
+      <article class="proj">
+        <div class="shot" aria-hidden="true">
+          <div class="view plate"><img src="projects/img/plate-before.png" alt=""><img class="after" src="projects/img/plate-after.png" alt=""></div>
+          <div class="cap"><span>Blurred</span><span>Deblurred</span></div>
         </div>
-        <ul>
-          <li>Built a real-time system in Python and OpenCV on a Raspberry Pi 4 that restores motion-blurred images of a moving RC car captured by a USB camera.</li>
-          <li>Researched and implemented the core algorithm: edge-prediction-based fast blind deconvolution to estimate the blur kernel, then Wiener filtering to restore the plate while limiting noise.</li>
-          <li>Deblurring increased OCR-detected characters in over half of cases. I also managed the team's GitHub repository.</li>
-        </ul>
-        <div class="tags"><span>Python</span><span>OpenCV</span><span>Raspberry Pi</span><span>DSP</span></div>
-        <a class="read" href="projects/plate-deblurring.html">Read how it works</a>
+        <div class="body">
+          <div class="meta">Team of 3 · Python, OpenCV, Raspberry Pi 4</div>
+          <h3><a href="projects/plate-deblurring.html">License plate deblurring</a></h3>
+          <p class="result"><b>187 to 295</b>characters read correctly, out of 600</p>
+          <p>How the system estimates and reverses motion blur, and where it still falls short.</p>
+          <div class="go" aria-hidden="true">View project<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14M11 4l6 6-6 6"/></svg></div>
+        </div>
       </article>
     </div>
 
-    <div class="more">
-      <article class="card">
-        <div class="meta">C · August to October 2024</div>
-        <h3>LC2K assembler, simulator and linker</h3>
-        <ul><li>An assembler, a linker with global label support, and a simulator for LC2K assembly.</li></ul>
-      </article>
-      <article class="card">
-        <div class="meta">C++ · February to May 2024</div>
-        <h3>Console Euchre game</h3>
-        <ul><li>Object-oriented modules supporting AI and human players, trick-taking and scoring.</li></ul>
-      </article>
-      <article class="card">
-        <div class="meta">C++ · February to May 2024</div>
-        <h3>Forum post classifier</h3>
-        <ul><li>An NLP and machine learning classifier built on custom template-based binary trees and linked lists.</li></ul>
-      </article>
+    <div class="other">
+      <h3>Other projects</h3>
+      <ul>
+        <li><b>LC2K assembler, linker and simulator</b><span>A toolchain for LC2K assembly, with global label support in the linker.</span><span>C · 2024</span></li>
+        <li><b>Console Euchre game</b><span>A card game for human and AI players, with trick-taking and scoring.</span><span>C++ · 2024</span></li>
+        <li><b>Forum post classifier</b><span>A text classifier built on custom binary trees and linked lists.</span><span>C++ · 2024</span></li>
+      </ul>
     </div>
   </div>
 </section>
@@ -207,7 +211,7 @@ footer .wrap{padding-block:20px}
 <section id="education" class="alt">
   <div class="wrap">
     <h2>Education</h2>
-    <p class="meta" style="margin-top:20px">Graduating December 2026</p>
+    <p class="meta" style="margin-top:20px">December 2026</p>
     <h3 style="font-size:24px">University of Michigan, Ann Arbor</h3>
     <p>Bachelor of Science in Engineering, Computer Engineering</p>
     <div class="course" id="courses"></div>
@@ -242,11 +246,22 @@ footer .wrap{padding-block:20px}
 
   const skills=[
     ["Programming languages",["C++","C","Python","CUDA","Java","JavaScript","MATLAB","Verilog","Assembly"],["C++","C","Python","CUDA"]],
+    ["AI tools",["Claude Code: agentic coding, debugging, MCP, subagents","Claude: technical research"],[]],
     ["Tools and technologies",["Linux","Git, GitHub, GitLab","OpenCV","Raspberry Pi","NSight Compute","Quartus","VS Code","Microsoft Office"],["Linux","OpenCV","NSight Compute"]],
     ["Spoken languages",["English (fluent)","Chinese (fluent)","Japanese (intermediate)"],[]]
   ];
   document.getElementById('skillgrid').innerHTML=skills.map(([h,list,key])=>
     `<div><h3>${h}</h3><div class="chips">${list.map(s=>`<span class="${key.includes(s)?'k':''}">${s}</span>`).join('')}</div></div>`).join('');
+
+  // Project cards: replay the picture on hover or keyboard focus, or once on scroll for touch screens.
+  document.getElementById('many').innerHTML=Array.from({length:113},(_,i)=>`<i style="--i:${i}"></i>`).join('');
+  const play=c=>{if(c.classList.contains('play'))return;c.classList.add('play');setTimeout(()=>c.classList.remove('play'),2300)};
+  const cards=document.querySelectorAll('.proj');
+  cards.forEach(c=>{c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')play(c)});c.addEventListener('focusin',()=>{if(c.querySelector(':focus-visible'))play(c)})});
+  if(matchMedia('(hover:none)').matches){
+    const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){play(e.target.closest('.proj'));seen.unobserve(e.target)}}),{threshold:.8});
+    cards.forEach(c=>seen.observe(c.querySelector('.view')));
+  }
 
   // Hero illustration: a GPU die of tiles, with a noisy signal coming in and a clean one leaving.
   const svg=document.getElementById('chip'),N=10,S=24,G=4,x0=160,y0=90,w=N*(S+G)-G;
