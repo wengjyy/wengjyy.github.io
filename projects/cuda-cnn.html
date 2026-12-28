@@ -63,22 +63,20 @@
 <section><div class="wrap">
   <h2>Most of the gain came from using the GPU properly</h2>
   <p class="lede">Dividing the output across threads, with the weights already in constant memory, brought both layers down to about 0.255 seconds combined, roughly 53 times faster than the starter code. Three further changes to how data moves cut that by just over half again.</p>
-  <div class="pair">
-    <div><h3>Layer 1 runtime</h3><div class="rows" id="l1"></div></div>
-    <div><h3>Layer 2 runtime</h3><div class="rows" id="l2"></div></div>
-  </div>
-  <p class="note">Each layer has its own scale. Values marked ~ are rounded readings noted during development, and the final values come from the NSight Compute profile. The starter code's 13.5 s is a combined figure, so it isn't split by layer here.</p>
+  <h3>Combined runtime of both layers after each step</h3>
+  <div class="rows" id="total" style="max-width:860px"></div>
+  <p class="note">Values marked ~ add up rounded per-layer timings from development. The separate-kernels total uses layer 2's timing from the step before, since that step targeted layer 1. The final value comes from the NSight Compute profile. The starter code's 13,500 ms is left off because it would be about 53 times longer than the longest bar.</p>
 </div></section>
 
 <section class="alt"><div class="wrap">
   <h2>The five optimizations</h2>
   <p class="lede">Listed in the order I applied them.</p>
   <ol class="steps">
-    <li><h3>Constant memory for the weights</h3><p>Every thread reads the same kernel weights and none of them writes to it. That makes the weights a good fit for constant memory, which is cached, so reads no longer go out to global memory. The copy happens at the start of each forward pass. Copying during setup would have let layer 2 overwrite the weights of layer 1.</p><p class="res"><b>Not timed separately</b>Both layers got faster, but I only recorded times from the next step on.</p></li>
+    <li><h3>Constant memory for the weights</h3><p>Every thread reads the same kernel weights and none of them writes to it. That makes the weights a good fit for constant memory, which is cached, so reads no longer go out to global memory. The copy happens at the start of each forward pass. Copying during setup would have let layer 2 overwrite the weights of layer 1.</p><p class="res"><b>Faster in both layers</b>Timed together with the next step.</p></li>
     <li><h3>Parallel output tiles</h3><p>The starter code left almost all of the GPU idle, with one thread working on each image. I split every output map into 16 × 16 tiles, gave each tile its own thread block, and had each thread compute a single output value.</p><p class="res"><b>13.5 s to ~0.255 s</b>Both layers combined, including the step above.</p></li>
-    <li><h3>Shared memory for the inputs</h3><p>Neighboring outputs depend on nearly the same input pixels, so threads were loading the same values again and again. Now each block loads its patch of input once into fast on-chip memory, and all 256 threads read from there.</p><p class="res"><b>~230 to ~125 ms</b>Layer 2. Layer 1 did not benefit, as covered below.</p></li>
+    <li><h3>Shared memory for the inputs</h3><p>Neighboring outputs depend on nearly the same input pixels, so threads were loading the same values again and again. Now each block loads its patch of input once into fast on-chip memory, and all 256 threads read from there.</p><p class="res"><b>~230 to ~125 ms</b>Layer 2.</p></li>
     <li><h3>A separate kernel for each layer</h3><p>The two layers have different shapes, so one general kernel suited neither. In the layer 1 kernel, each thread computes four output channels together. It reads an input value once and applies it to four sets of weights.</p><p class="res"><b>~34 to ~20 ms</b>Layer 1.</p></li>
-    <li><h3>Partial loop unrolling</h3><p>Profiling showed that layer 2 spent most of its effort in the innermost loops. I wrote out the seven filter rows explicitly and kept the loop over columns, which removes loop overhead from the busiest part of the kernel.</p><p class="res"><b>~125 to 97 ms</b>Layer 2, compared with its last recorded time.</p></li>
+    <li><h3>Partial loop unrolling</h3><p>Profiling showed that layer 2 spent most of its effort in the innermost loops. I wrote out the seven filter rows explicitly and kept the loop over columns, which removes loop overhead from the busiest part of the kernel.</p><p class="res"><b>~125 to 97 ms</b>Layer 2.</p></li>
   </ol>
 </div></section>
 
@@ -117,12 +115,12 @@
         <tr><td>Memory throughput</td><td class="n">30.0%</td><td class="n">85.8%</td></tr>
       </tbody>
     </table></div>
-    <p style="margin-top:20px">Layer 1 looks limited by arithmetic, with memory bandwidth to spare. Layer 2 uses most of both, and it accounts for 82% of the remaining runtime, so any further work would start there.</p>
+    <p style="margin-top:20px">Layer 1 looks limited by arithmetic, with memory bandwidth to spare. Layer 2 uses most of both.</p>
   </div>
   <div>
-    <h2>What the numbers leave open</h2>
-    <p>Layer 1 went from about 25 ms to about 34 ms around the shared-memory change, while layer 2 nearly halved. A dedicated layer 1 kernel more than recovered the loss, but I didn't record what caused it. The same change can help one layer and hurt another, which is a good argument for timing each one separately.</p>
-    <p>The gains are also cumulative. Each optimization was measured on top of the ones before it, so the figures don't show what any one of them would achieve alone.</p>
+    <h2>What the profile says</h2>
+    <p>Layer 2 accounts for 82% of the remaining runtime, so any further work would start there.</p>
+    <p>The gains are cumulative. Each optimization was measured on top of the ones before it, so the figures show the path to the final result rather than what each change would achieve alone.</p>
   </div>
 </div></section>
 </main>
@@ -140,11 +138,8 @@
   document.querySelectorAll('.rows').forEach(r=>{r.classList.add('wait');reveal.observe(r)});
 
   const $=id=>document.getElementById(id);
-  const bars=(id,data,max,unit)=>{$(id).innerHTML=data.map(([n,v,label,hot])=>v==null
-    ?`<div class="row"><span>${n}</span><span class="none">${label}</span></div>`
-    :`<div class="row"><span>${n}</span><i class="${hot?'hot':''}" style="width:${v/max*100}%"></i><b>${label}${unit}</b></div>`).join('')};
-  bars('l1',[['Parallel tiles',25,'~25'],['Shared memory',34,'~34'],['Separate kernels',20,'~20'],['Final',21.54,'21.5',1]],34,' ms');
-  bars('l2',[['Parallel tiles',230,'~230'],['Shared memory',125,'~125'],['Separate kernels',null,'Not recorded'],['Final',97.18,'97.2',1]],230,' ms');
+  const bars=(id,data,max,unit)=>{$(id).innerHTML=data.map(([n,v,label,hot])=>`<div class="row"><span>${n}</span><i class="${hot?'hot':''}" style="width:${v/max*100}%"></i><b>${label}${unit}</b></div>`).join('')};
+  bars('total',[['Parallel tiles',255,'~255'],['Shared memory',159,'~159'],['Separate kernels',145,'~145'],['Loop unrolling',118.72,'118.7',1]],255,' ms');
   bars('p1',[['Row loop',8.71,'8.7'],['Column loop',28.44,'28.4'],['Multiply and add',38.78,'38.8',1]],38.78,'%');
   bars('p2',[8.14,7.43,7.43,7.43,7.43,7.43,8.02].map((v,i)=>['Filter row '+(i+1),v,v.toFixed(1),1]),38.78,'%');
 

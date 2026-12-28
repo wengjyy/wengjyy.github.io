@@ -61,7 +61,6 @@ label.ctl output{font-variant-numeric:tabular-nums;font-weight:600}
 .row i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--teal);transform-origin:left;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .row i.hot{background:var(--acc)}
 .row b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .none{color:var(--soft);font-size:14px;grid-column:2/4}
 .wait .row i{transform:scaleX(0)}
 @media(max-width:480px){.row{grid-template-columns:minmax(0,7.4em) minmax(0,1fr) 4.8em;gap:8px;font-size:14px}}
 
