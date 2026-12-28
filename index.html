@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jingyu Weng</title>
-<meta name="claude:search" content="A personal portfolio website for a computer engineering graduate. Visitors read about GPU programming, signal processing and embedded projects, education and skills, and find contact details. It has a deep teal hero with an illustrated chip-and-waveform graphic and clean project cards below, like a developer resume site.">
+<meta name="claude:search" content="A personal portfolio website for a computer engineering graduate. Visitors read about GPU programming, signal processing and embedded projects, education and skills, and find contact details. A short about section includes a small playable piano. It has a deep teal hero with an illustrated chip-and-waveform graphic and clean project cards below, like a developer resume site.">
 <meta name="description" content="Jingyu Weng, computer engineer. University of Michigan, BSE Computer Engineering. GPU programming, signal processing and embedded systems.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -24,7 +24,7 @@
 --acc:light-dark(#e2553a,#ff7a5c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
@@ -39,7 +39,7 @@ nav b{font-family:"Space Grotesk";font-size:18px;margin-right:auto;white-space:n
 nav .links{display:flex;gap:4px;overflow-x:auto}
 nav .links a{flex:none;text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;opacity:.85}
 nav .links a:hover,nav .links a:focus-visible{opacity:1;background:#ffffff14}
-@media(max-width:640px){nav b{display:none}}
+@media(max-width:640px){nav b{display:none}nav .links{gap:0}nav .links a{padding:10px 8px;font-size:14.5px}}
 
 /* hero */
 header{background:var(--field);color:var(--fieldInk)}
@@ -104,6 +104,24 @@ section h2{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
 .other li span:last-child{text-align:right}
 @media(max-width:860px){.other li span:last-child{text-align:left}.other li{grid-template-columns:minmax(0,1fr)}}
 
+/* about */
+.about{background:var(--field);color:var(--fieldInk)}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center}
+@media(max-width:860px){.about .wrap{grid-template-columns:minmax(0,1fr)}}
+.about h2{margin-bottom:20px}
+.about p{margin:0 0 1em;max-width:36em;color:#d6eaea}
+.about p.first{font-size:clamp(18px,1.7vw,21px);line-height:1.5;color:#fff}
+.about figure{margin:0}
+.about figcaption{margin-top:14px;font-size:14px;color:#bfe0e0}
+.keys{position:relative;height:clamp(170px,22vw,250px);padding:14px 14px 0;border-radius:16px;background:#0b3a46;border:1px solid #2c7380;overflow:hidden}
+.keys div{position:relative;height:100%}
+.keys button{position:absolute;top:0;margin:0;padding:0;border:0;cursor:pointer;touch-action:manipulation;transform-origin:top;transition:background-color .5s,transform .12s}
+.keys .w{width:calc(10% - 3px);height:calc(100% - 14px);border-radius:0 0 7px 7px;background:#eaf4f4}
+.keys .b{z-index:1;width:6.2%;height:58%;border-radius:0 0 5px 5px;background:#072a33}
+.keys .w:hover{background:#cfe6e6}.keys .b:hover{background:#2c7380}
+.keys button.on{background:#ff7a5c;transform:scaleY(.985);transition-duration:0s,.05s}
+.keys button:focus-visible{outline:3px solid #ff7a5c;outline-offset:-3px}
+
 /* experience / education */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
 @media(max-width:860px){.two{grid-template-columns:1fr}}
@@ -137,6 +155,7 @@ footer .wrap{padding-block:20px}
     <b>Jingyu Weng</b>
     <div class="links">
       <a href="#projects">Projects</a>
+      <a href="#about">About</a>
       <a href="#education">Education</a>
       <a href="#skills">Skills</a>
       <a href="#contact">Contact</a>
@@ -208,6 +227,21 @@ footer .wrap{padding-block:20px}
   </div>
 </section>
 
+<section id="about" class="about">
+  <div class="wrap">
+    <div>
+      <h2>About me</h2>
+      <p class="first">I wrote my first code in elementary school. During free time at school, I found a free online course that taught JavaScript, and I enjoyed building the projects so much that I knew it was what I wanted to pursue.</p>
+      <p>I still learn best by building. I do my strongest work hands-on, and I'm open to all kinds of problems, technical or not. Since 2022, I have also worked at Vivi Bubble Tea, using stock levels and sales trends to decide what to order and how to price it.</p>
+      <p>Outside of work, I play the piano and the trumpet, read, and play video games.</p>
+    </div>
+    <figure>
+      <div class="keys" role="group" aria-label="Playable piano keys. Use the left and right arrow keys to move between notes."><div id="keys"></div></div>
+      <figcaption>Press a key to play a note.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="education" class="alt">
   <div class="wrap">
     <h2>Education</h2>
@@ -262,6 +296,30 @@ footer .wrap{padding-block:20px}
     const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){play(e.target.closest('.proj'));seen.unobserve(e.target)}}),{threshold:.8});
     cards.forEach(c=>seen.observe(c.querySelector('.view')));
   }
+
+  // Piano in the About section: C4 to E5. Sound starts only when a key is pressed.
+  const names=['C','C sharp','D','D sharp','E','F','F sharp','G','G sharp','A','A sharp','B'],board=document.getElementById('keys');
+  let white=0,audio;
+  board.innerHTML=Array.from({length:17},(_,i)=>{
+    const n=names[i%12],black=n.includes('sharp'),left=black?white*10-3.25:white++*10;
+    return `<button type="button" class="${black?'b':'w'}" style="left:${left}%" tabindex="${i?-1:0}" aria-label="${n} ${i<12?4:5}"></button>`;
+  }).join('');
+  const keys=[...board.children];
+  const note=i=>{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    audio??=new AC();audio.resume();
+    const t=audio.currentTime,f=261.63*2**(i/12);
+    [[1,.16,1.6],[2,.05,.9],[3,.02,.5]].forEach(([h,v,d])=>{
+      const o=audio.createOscillator(),g=audio.createGain();
+      o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d);
+    });
+  };
+  keys.forEach((k,i)=>{
+    k.addEventListener('click',()=>{k.classList.add('on');setTimeout(()=>k.classList.remove('on'),160);note(i)});
+    k.addEventListener('focus',()=>keys.forEach(o=>o.tabIndex=o===k?0:-1));
+    k.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d&&keys[i+d]){e.preventDefault();keys[i+d].focus()}});
+  });
 
   // Hero illustration: a GPU die of tiles, with a noisy signal coming in and a clean one leaving.
   const svg=document.getElementById('chip'),N=10,S=24,G=4,x0=160,y0=90,w=N*(S+G)-G;
