@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>License plate deblurring on Raspberry Pi | Jingyu Weng</title>
+<meta name="claude:search" content="A project case study on removing motion blur from license plate images on a Raspberry Pi. Visitors drag a before and after slider, try Wiener deblurring live with adjustable blur, and browse 100 character-recognition tests. Deep teal header with coral accents, matching a developer portfolio site.">
+<meta name="description" content="Blind motion deblurring of license plates on a Raspberry Pi 4, with results from 100 test images.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="project.css">
+<style>
+.ba{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:377/190}
+.ba img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ba .after{clip-path:inset(0 0 0 var(--p,50%))}
+.ba .bar{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:#ff7a5c;pointer-events:none}
+.ba .bar::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#ff7a5c;border:3px solid #fff}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.ba:focus-within{outline:3px solid #ff7a5c;outline-offset:3px}
+.cap{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:15px;color:#d6eaea}
+header figcaption{color:#a9cfd0}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
+.flow li{border-top:3px solid var(--teal);padding-top:16px}
+.flow li.core{border-color:var(--acc)}
+.flow p{margin:0;font-size:15px;color:var(--soft)}
+@media(max-width:980px){.flow{grid-template-columns:minmax(0,1fr);gap:20px}}
+.lab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lab canvas{width:100%;height:auto;display:block;border-radius:10px;background:#123}
+.lab span{display:block;font-size:14px;color:var(--soft);margin-top:6px}
+.ctls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px;margin-top:24px}
+@media(max-width:700px){.ctls{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.lab{grid-template-columns:minmax(0,1fr)}}
+.eq{font:500 20px/1.4 "Space Grotesk",Inter,sans-serif;margin:18px 0}
+.ocrtop{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;margin-bottom:20px}
+.ocrtop p{margin:0}
+.ocrtop b{font:700 28px/1 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+#grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
+#grid button{aspect-ratio:1;border:0;border-radius:5px;padding:0;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .5s}
+#grid button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+@media(max-width:760px){#grid{grid-template-columns:repeat(10,minmax(0,1fr))}}
+#pick{margin-top:20px;font-size:16.5px;min-height:3.2em}
+.chart{position:relative}
+.chart svg{width:100%;display:block}
+.chart text{fill:var(--soft);font:13px Inter,system-ui,sans-serif}
+.chart text.s{fill:var(--ink);font-weight:600}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:0 4px 16px #0002;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main"><div class="wrap">
+  <a class="home" href="../index.html">Jingyu Weng</a>
+  <a href="../index.html#projects">Projects</a>
+  <a href="../index.html#contact">Contact</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div>
+    <p class="meta">Team of three · Python, OpenCV, Raspberry Pi 4 · August to December 2026</p>
+    <h1>Recovering motion-blurred license plates on a Raspberry Pi</h1>
+    <p>A camera on one moving RC car photographs the plate on another. The system finds the plate, works out how the image was blurred, and reverses it, all on the Pi and without being told anything about the motion.</p>
+    <p>I researched and implemented the core deblurring algorithm and managed the team's GitHub repository.</p>
+  </div>
+  <figure>
+    <div class="ba" id="ba">
+      <img src="img/plate-before.png" alt="Blurred plate reading SAMPLE, with the letters smeared together">
+      <img class="after" src="img/plate-after.png" alt="The same plate after deblurring, with sharper letter edges">
+      <div class="bar"></div>
+      <input type="range" id="bar" min="0" max="100" value="50" aria-label="Compare blurred and deblurred plate">
+    </div>
+    <div class="cap"><span>Blurred</span><span>Deblurred</span></div>
+    <figcaption>Drag to compare. This was one of the clearer improvements: its sharpness score rose from 63 to 290. It is separate from the 100 test images below.</figcaption>
+  </figure>
+</div></header>
+
+<main>
+<section><div class="wrap">
+  <h2>From camera frame to readable plate</h2>
+  <p class="lede">The deblurring is blind, meaning the system has to estimate the blur from the image itself before it can undo it.</p>
+  <ol class="flow">
+    <li><h3>Capture</h3><p>A USB camera takes a 640 × 480 frame on a key press.</p></li>
+    <li><h3>Locate</h3><p>The plate is green, so the frame is thresholded by hue and cropped to the largest matching region.</p></li>
+    <li class="core"><h3>Estimate the blur</h3><p>Working from coarse to fine, the algorithm predicts where sharp edges should be and solves for the blur that would turn them into what the camera saw. It repeats this four times at each scale.</p></li>
+    <li class="core"><h3>Restore</h3><p>A Wiener filter reverses the estimated blur while holding back noise. Its strength is picked from 80 candidates by cross-validation.</p></li>
+    <li><h3>Score</h3><p>The variance of the Laplacian, a quick measure of sharpness, is compared before and after.</p></li>
+  </ol>
+  <p class="note" style="margin-top:28px">The blur estimation closely follows the edge-prediction approach in S. Cho and S. Lee, “Fast Motion Deblurring,” ACM SIGGRAPH Asia 2009.</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="split" style="align-items:start">
+    <div>
+      <h2>Why not just invert the blur?</h2>
+      <p>Blur weakens some frequencies almost to nothing. Dividing by the blur brings them back, but it amplifies the noise at those frequencies too. The Wiener filter adds a constant, K, that limits this.</p>
+      <p class="eq" aria-label="W equals H conjugate over the squared magnitude of H, plus K">W = H* / (|H|² + K)</p>
+      <p>Lower K and the letters sharpen until noise takes over. Raise it and the image stays soft. The project never let K fall below 0.01.</p>
+    </div>
+    <div>
+      <div class="lab">
+        <div><canvas id="cb" width="256" height="128" role="img" aria-label="Synthetic plate with motion blur and noise"></canvas><span>Blurred, with noise added</span></div>
+        <div><canvas id="cr" width="256" height="128" role="img" aria-label="The same plate after Wiener filtering"></canvas><span>After the Wiener filter</span></div>
+      </div>
+      <div class="ctls">
+        <label class="ctl" for="len"><span>Blur length <output id="olen"></output></span><input type="range" id="len" min="1" max="31" value="15"></label>
+        <label class="ctl" for="ang"><span>Direction <output id="oang"></output></span><input type="range" id="ang" min="0" max="175" step="5" value="15"></label>
+        <label class="ctl" for="k"><span>K <output id="ok"></output></span><input type="range" id="k" min="-5" max="0" step="0.1" value="-2"></label>
+      </div>
+      <p class="note">This is a simulation running in your browser on a synthetic plate, and the filter is given the exact blur. The project had to estimate it, which is the harder part.</p>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Results on 100 test images</h2>
+  <p class="lede">We photographed a plate reading SAMPLE 100 times at varying distances, then ran EasyOCR on every crop before and after deblurring. Correctly read characters rose from 187 to 295 out of 600.</p>
+  <div class="nums">
+    <div><b>51 of 100</b><span>images gained at least one correct character. 47 stayed the same and 2 got worse.</span></div>
+    <div><b>50 to 26</b><span>images where not one character was read correctly.</span></div>
+    <div><b>1 to 8</b><span>images where the whole plate was read correctly.</span></div>
+  </div>
+  <div class="ocrtop">
+    <div class="seg" role="group" aria-label="Show results"><button id="sb" aria-pressed="false">Before</button><button id="sa" aria-pressed="true">After</button></div>
+    <p><b id="tot">295</b> of 600 characters correct</p>
+  </div>
+  <div id="grid" role="group" aria-label="100 test images, showing correct characters out of 6. Use the arrow keys to move."></div>
+  <p id="pick" aria-live="polite"></p>
+  <p class="note">Each square is one image, and its number is how many of the six characters were read correctly. Select one to see what the OCR read.</p>
+</div></section>
+
+<section class="alt"><div class="wrap pair">
+  <div>
+    <h2>One letter caused most near misses</h2>
+    <p>After deblurring, 31 plates had five of six characters right. In 25 of those, the only mistake was the M, read as H, K or N.</p>
+    <p>It also explains part of both failures. One image went from SAMPLE to SAHPLE, and the other from SIMPLE to SHKPLE. In each case the M had been read correctly before deblurring and was lost after it.</p>
+  </div>
+  <div>
+    <h2>Sharper is not the same as readable</h2>
+    <p>We wanted character recognition on the Pi, but ran into installation and GPU compatibility problems with EasyOCR. We ran it on laptops afterwards and used the sharpness score on the device, where it takes almost no time to compute.</p>
+    <p>The trade-off is that the score measures edges, not letters. It can confirm that an image became sharper, but only the OCR results show whether the plate became easier to read.</p>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Choosing 480p</h2>
+  <p class="lede">Higher resolution finds the plate from farther away, but gives the algorithm more pixels to process. Our tests showed no noticeable gain in readability to make up for it. At equal distances, 480p was 1.7 to 5.9 times faster than 720p.</p>
+  <div class="chart" id="chart"><svg id="res" role="img" aria-label="Line chart of processing time against distance for four camera resolutions. The full values are in the table below."></svg><div class="tip" id="tip" hidden></div></div>
+  <p class="note">Average of five captures at each point. Lines end where the plate could no longer be detected. Time falls with distance because the plate fills less of the frame.</p>
+  <p style="margin-top:24px">The cost was range: 480p detected the plate up to 25 cm away, against 79 cm at 720p. Most captures in our trials were taken close to the plate, so we chose speed.</p>
+  <details><summary>Show the measurements</summary><div class="scroll"><table id="rtab"></table></div></details>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Limits and next steps</h2>
+  <div class="pair">
+    <div>
+      <h3>It depends on a controlled scene</h3>
+      <p>Finding the plate by color only works if nothing else in view is green, so we tested inside a white 4 × 4 ft enclosure. Detecting the plate by its edges or rectangular shape would be the first step toward real-world use.</p>
+    </div>
+    <div>
+      <h3>Most plates were still not fully readable</h3>
+      <p>Eight complete reads out of 100 is a real improvement, but far from reliable. A wireless camera would also make the car easier to drive, since the USB cable pulled it to one side, and a proper interface would replace starting the program from a terminal.</p>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<div class="next"><div class="wrap">
+  <div><p>Next project</p><a class="big" href="cuda-cnn.html">CUDA-optimized CNN forward pass</a></div>
+  <a class="btn dark" href="../index.html#projects">All projects</a>
+</div></div>
+<footer><div class="wrap">© 2026 Jingyu Weng</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+  $('bar').oninput=e=>$('ba').style.setProperty('--p',e.target.value+'%');
+
+  // ---- Wiener filter demo: known blur, fixed noise, 256x128 FFT ----
+  const W=256,H=128,N=W*H;
+  const fft=(re,im,off,step,n,inv)=>{ // in-place radix-2 on a strided row or column
+    for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;
+      if(i<j){const a=off+i*step,c=off+j*step;let t=re[a];re[a]=re[c];re[c]=t;t=im[a];im[a]=im[c];im[c]=t}}
+    for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len,h=len>>1;
+      for(let k=0;k<h;k++){const cr=Math.cos(a*k),ci=Math.sin(a*k);
+        for(let i=k;i<n;i+=len){const p=off+i*step,q=p+h*step,xr=re[q]*cr-im[q]*ci,xi=re[q]*ci+im[q]*cr;
+          re[q]=re[p]-xr;im[q]=im[p]-xi;re[p]+=xr;im[p]+=xi}}}};
+  const fft2=(re,im,inv)=>{for(let y=0;y<H;y++)fft(re,im,y*W,1,W,inv);for(let x=0;x<W;x++)fft(re,im,x,W,H,inv);
+    if(inv)for(let i=0;i<N;i++){re[i]/=N;im[i]/=N}};
+  let seed=7;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+  const noise=Float64Array.from({length:N},()=>.012*Math.sqrt(-2*Math.log(rnd()))*Math.cos(2*Math.PI*rnd()));
+  let Fr,Fi;
+  const plate=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.fillStyle='#4a4a4a';x.fillRect(0,0,W,H);x.fillStyle='#161616';x.beginPath();x.roundRect(18,22,W-36,H-44,8);x.fill();
+    x.fillStyle='#dcdcdc';x.font='700 50px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SAMPLE',W/2,H/2+2,W-60);
+    const d=x.getImageData(0,0,W,H).data;Fr=Float64Array.from({length:N},(_,i)=>d[i*4]/255);Fi=new Float64Array(N);fft2(Fr,Fi)};
+  const paint=(id,a)=>{const x=$(id).getContext('2d'),m=x.createImageData(W,H);
+    for(let i=0;i<N;i++){m.data[i*4]=m.data[i*4+1]=m.data[i*4+2]=a[i]*255;m.data[i*4+3]=255}x.putImageData(m,0,0)};
+  const demo=()=>{const L=+$('len').value,A=+$('ang').value,K=10**+$('k').value;
+    $('olen').textContent=L+' px';$('oang').textContent=A+'°';$('ok').textContent=K<.001?K.toExponential(0):K.toPrecision(1);
+    const hr=new Float64Array(N),hi=new Float64Array(N),n=L*4,ca=Math.cos(A*Math.PI/180),sa=-Math.sin(A*Math.PI/180);
+    for(let s=0;s<n;s++){const t=((s+.5)/n-.5)*L,x=t*ca,y=t*sa,x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0;
+      for(const [dx,dy,w] of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]])hr[((y0+dy+H)%H)*W+(x0+dx+W)%W]+=w/n}
+    fft2(hr,hi);
+    const br=new Float64Array(N),bi=new Float64Array(N);
+    for(let i=0;i<N;i++){br[i]=Fr[i]*hr[i]-Fi[i]*hi[i];bi[i]=Fr[i]*hi[i]+Fi[i]*hr[i]}
+    fft2(br,bi,true);for(let i=0;i<N;i++){br[i]=Math.min(1,Math.max(0,br[i]+noise[i]));bi[i]=0}
+    paint('cb',br);fft2(br,bi);
+    for(let i=0;i<N;i++){const d=hr[i]*hr[i]+hi[i]*hi[i]+K,r=(br[i]*hr[i]+bi[i]*hi[i])/d,m=(bi[i]*hr[i]-br[i]*hi[i])/d;br[i]=r;bi[i]=m}
+    fft2(br,bi,true);paint('cr',br)};
+  let queued=0;
+  ['len','ang','k'].forEach(id=>$(id).oninput=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;demo()})});
+  plate();demo();
+  document.fonts?.load('700 50px "Space Grotesk"').then(()=>{plate();demo()}).catch(()=>{});
+
+  // ---- OCR results: [test, correct before, correct after, text before, text after] ----
+  const ocr=[[1,5,5,"SAHPLE","SAKPLE"],[2,1,4,"JHL","SAIFLE"],[3,5,5,"SAHPLE","SAHPLE"],[4,5,5,"SAHPLE","SAHPLE"],[5,0,0,"",""],[6,5,6,"SAHPLE","SAMPLE"],[7,0,0,"",""],[8,0,0,"",""],[9,5,6,"SAHPLE","SAMPLE"],[10,1,1,"M","NMU"],[11,0,0,"",""],[12,0,1,"","S"],[13,0,2,"","JAE"],[14,1,4,"SH","MPLE"],[15,0,0,"","UR"],[16,0,4,"JF","SMFLE"],[17,0,0,"",""],[18,3,4,"SAIE","SHALE"],[19,0,4,"","SIMPIE"],[20,5,6,"SAHPLE","SAMPLE"],[21,0,0,"",""],[22,2,5,"SMK","SAMPIE"],[23,0,0,"",""],[24,5,6,"SAHPLE","SAMPLE"],[25,6,5,"SAMPLE","SAHPLE"],[26,0,0,"",""],[27,1,4,"SYI","SMFLE"],[28,5,5,"SAHPLEA","SAHPLE"],[29,0,1,"","JFE"],[30,0,1,"","JIFTTE"],[31,5,6,"SAHPLE","SAMPLE"],[32,1,3,"S4U","SIFLE"],[33,0,1,"","WNE"],[34,0,2,"","SL"],[35,5,6,"SAHPLE","SAMPLE"],[36,0,0,"",""],[37,0,0,"",""],[38,0,0,"",""],[39,3,4,"SILE","SAIFLE"],[40,0,1,"","QFE"],[41,0,0,"",""],[42,5,5,"SAHPLE","SAKPLE"],[43,0,0,"",""],[44,5,5,"SAHPLE","SANPLE"],[45,5,5,"SANPLE","SAHPLE"],[46,2,3,"MFL","SIHFLE"],[47,0,0,"",""],[48,5,5,"SAHPLE","SAHPLE"],[49,0,0,"",""],[50,5,6,"SAHPLE","SAMPLE"],[51,0,2,"","SIFE"],[52,1,1,"M","MIFUF"],[53,5,5,"SAPLE","SAPLE"],[54,0,0,"",""],[55,0,0,"",""],[56,5,5,"SAHPLE","SANPLE"],[57,1,3,"SI","SFLE"],[58,2,5,"SINFEE","SAHPLEI"],[59,0,3,"JI","SIHFLE"],[60,0,1,"","WFE"],[61,0,2,"JF","MFL"],[62,0,0,"","JH"],[63,0,3,"","SIIPEE"],[64,4,5,"SMFLE","SAHPLE"],[65,4,5,"SPLE","SAHPLE"],[66,0,0,"",""],[67,0,0,"",""],[68,1,4,"JE","SAHFLE"],[69,0,1,"","E"],[70,3,5,"SLE","SAHPLE"],[71,5,5,"SAHPLE","SANPLE"],[72,0,3,"JF","SIFLE"],[73,2,5,"JPLI","SAHPLE"],[74,5,5,"SANPLE","SAHPLE"],[75,0,4,"","SINPLE"],[76,0,4,"","SAIPEEL"],[77,4,4,"SANFLE","SAHFLE9"],[78,0,5,"","SSAPLE"],[79,0,0,"",""],[80,0,1,"J","SF"],[81,0,2,"","SE"],[82,0,0,"",""],[83,0,0,"",""],[84,5,4,"SIMPLE","SHKPLE"],[85,3,5,"SUIFLE","SMPLE"],[86,0,2,"","SRLI"],[87,0,0,"",""],[88,5,5,"SANPLE","SAHPLE"],[89,5,5,"SANPLE","SAKPLE"],[90,5,5,"SAHPLE","SAKPLE"],[91,5,5,"SAHPLE","SAKPLE"],[92,1,4,"IL","SIIPLE"],[93,3,5,"SME","SAHPLE"],[94,0,0,"",""],[95,0,5,"","SAHPLE"],[96,5,5,"SAHPLE","SAHPLE"],[97,2,5,"SIL","S4MPLE"],[98,5,6,"SAHPLE","SAMPLE"],[99,0,5,"4","SAHPLE"],[100,5,5,"SANPLE","SAKPLE"]];
+  ocr.sort((a,b)=>b[2]-a[2]||b[1]-a[1]||a[0]-b[0]);
+  const grid=$('grid');let after=true,sel=ocr.findIndex(r=>r[0]===75);
+  grid.innerHTML=ocr.map((r,i)=>`<button data-i="${i}"></button>`).join('');
+  const cells=[...grid.children],said=t=>t?`“${t}”`:'nothing';
+  const draw=()=>{cells.forEach((b,i)=>{const r=ocr[i],n=after?r[2]:r[1];
+      b.textContent=n;b.style.background=n?`color-mix(in oklab,#0f4c5c ${n/6*100}%,#cfe6e8)`:'light-dark(#eef1f1,#1d2b2d)';b.style.color=n?(n>2?'#fff':'#0c1416'):'var(--soft)';
+      b.tabIndex=i===sel?0:-1;b.setAttribute('aria-pressed',i===sel);b.setAttribute('aria-label',`Test ${r[0]}: ${n} of 6 correct`)});
+    $('sb').setAttribute('aria-pressed',!after);$('sa').setAttribute('aria-pressed',after);
+    $('tot').textContent=ocr.reduce((s,r)=>s+(after?r[2]:r[1]),0);
+    const r=ocr[sel];$('pick').textContent=`Test ${r[0]}: the OCR read ${said(r[3])} before deblurring (${r[1]} of 6 correct) and ${said(r[4])} after (${r[2]} of 6).`};
+  $('sb').onclick=()=>{after=false;draw()};$('sa').onclick=()=>{after=true;draw()};
+  grid.onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;draw()}};
+  grid.onkeydown=e=>{const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length,d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];
+    if(d){e.preventDefault();if(cells[sel+d]){sel+=d;draw();cells[sel].focus()}}};
+  draw();
+
+  // ---- Resolution chart ----
+  const D=[5,10,15,25,35,50],R=[
+    ['240p',[.823,.389],10,2.015,'#8aa0a4'],['480p',[2.562,1.127,.654,.374],25,3.762,'var(--acc)'],
+    ['720p',[4.265,3.078,2.812,2.189,1.146,.735],79,4.586,'var(--teal)'],['1080p',[4.664,3.357,3.045,2.556,1.508,.985],81,6.424,'light-dark(#0f4c5c,#9ccfd6)']];
+  const svg=$('res'),tip=$('tip');let X,Y,cw;
+  const plot=()=>{cw=svg.clientWidth;const h=340,l=36,r=76,t=16,b=48;svg.setAttribute('viewBox',`0 0 ${cw} ${h}`);svg.style.height=h+'px';
+    X=d=>l+(d-5)/45*(cw-l-r)+8;Y=v=>h-b-v/5*(h-t-b);let o='';
+    for(let v=0;v<6;v++)o+=`<line x1="${l}" x2="${cw-r+16}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-10}" y="${Y(v)+4}" text-anchor="end">${v}${v===5?' s':''}</text>`;
+    D.forEach(d=>o+=`<text x="${X(d)}" y="${h-b+20}" text-anchor="middle">${d}</text>`);
+    o+=`<text x="${(l+cw-r)/2}" y="${h-6}" text-anchor="middle">Distance to plate (cm)</text><line id="hair" y1="${t}" y2="${h-b}" stroke="var(--soft)" visibility="hidden"/>`;
+    R.forEach(([n,v,,,c])=>{o+=`<path d="M${v.map((y,i)=>X(D[i])+' '+Y(y)).join('L')}" fill="none" stroke="${c}" stroke-width="${n==='480p'?3.5:2}" stroke-linejoin="round"/>`;
+      v.forEach((y,i)=>o+=`<circle cx="${X(D[i])}" cy="${Y(y)}" r="${n==='480p'?5.5:4.5}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`);
+      const i=v.length-1;o+=`<text class="s" x="${X(D[i])+10}" y="${Y(v[i])+(n==='1080p'?-3:n==='720p'?12:4)}">${n}</text>`});
+    svg.innerHTML=o};
+  const ro=new ResizeObserver(()=>{if(svg.clientWidth!==cw)plot()});ro.observe(svg);plot();
+  const hover=e=>{const x=e.clientX-svg.getBoundingClientRect().left,i=D.reduce((b,d,j)=>Math.abs(X(d)-x)<Math.abs(X(D[b])-x)?j:b,0);
+    const hair=$('hair');hair.setAttribute('x1',X(D[i]));hair.setAttribute('x2',X(D[i]));hair.setAttribute('visibility','visible');
+    tip.innerHTML=`<strong>${D[i]} cm</strong><br>`+R.map(([n,v])=>`${n}: ${v[i]==null?'not detected':v[i].toFixed(2)+' s'}`).join('<br>');tip.hidden=false;
+    const w=tip.offsetWidth,px=X(D[i]);tip.style.left=(px+14+w>cw?px-14-w:px+14)+'px'};
+  const leave=()=>{tip.hidden=true;$('hair').setAttribute('visibility','hidden')};
+  svg.addEventListener('pointermove',hover);svg.addEventListener('pointerdown',hover);svg.addEventListener('pointerleave',leave);
+  $('rtab').innerHTML='<thead><tr><th>Seconds at</th>'+R.map(r=>`<th class="n">${r[0]}</th>`).join('')+'</tr></thead><tbody>'
+    +D.map((d,i)=>`<tr><td>${d} cm</td>${R.map(r=>`<td class="n">${r[1][i]==null?'–':r[1][i].toFixed(3)}</td>`).join('')}</tr>`).join('')
+    +`<tr><td>Closest range</td>${R.map(r=>`<td class="n">${r[3].toFixed(3)}</td>`).join('')}</tr><tr><td>Farthest detection</td>${R.map(r=>`<td class="n">${r[2]} cm</td>`).join('')}</tr></tbody>`;
+}
+</script>
+</body>
+</html>

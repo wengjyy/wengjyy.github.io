@@ -71,6 +71,7 @@ section h2{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
 .card li{margin:6px 0}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
 .tags span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.read{font-weight:600;color:var(--acc);text-underline-offset:4px;padding-block:8px;align-self:start}
 .big{font-family:"Space Grotesk";font-size:clamp(40px,5vw,56px);font-weight:700;color:var(--acc);line-height:1}
 .bars{display:grid;gap:8px;font-size:14px}
 .bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;align-items:center;gap:10px}
@@ -79,7 +80,7 @@ section h2{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
 .bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stats div{background:var(--panel);border-radius:12px;padding:12px}
-.stats b{display:block;font-family:"Space Grotesk";font-size:28px;color:var(--acc);line-height:1.1}
+.stats b{display:block;font-family:"Space Grotesk";font-size:clamp(20px,2.2vw,26px);color:var(--acc);line-height:1.1}
 .stats small{font-size:13px;color:var(--soft)}
 .more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
 @media(max-width:860px){.more{grid-template-columns:1fr}}
@@ -162,6 +163,7 @@ footer .wrap{padding-block:20px}
           <li>Applied partial loop unrolling guided by NSight Compute profiling.</li>
         </ul>
         <div class="tags"><span>CUDA</span><span>C++</span><span>NSight Compute</span><span>GPU</span></div>
+        <a class="read" href="projects/cuda-cnn.html">Read how it works</a>
       </article>
 
       <article class="card">
@@ -170,7 +172,7 @@ footer .wrap{padding-block:20px}
         <div class="stats">
           <div><b>100</b><small>test images analyzed</small></div>
           <div><b>2</b><small>regressions only</small></div>
-          <div><b>~6×</b><small>faster at 480p than 720p</small></div>
+          <div><b>187 to 295</b><small>characters read correctly, out of 600</small></div>
         </div>
         <ul>
           <li>Built a real-time system in Python and OpenCV on a Raspberry Pi 4 that restores motion-blurred images of a moving RC car captured by a USB camera.</li>
@@ -178,6 +180,7 @@ footer .wrap{padding-block:20px}
           <li>Deblurring increased OCR-detected characters in over half of cases. I also managed the team's GitHub repository.</li>
         </ul>
         <div class="tags"><span>Python</span><span>OpenCV</span><span>Raspberry Pi</span><span>DSP</span></div>
+        <a class="read" href="projects/plate-deblurring.html">Read how it works</a>
       </article>
     </div>
 

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUDA-optimized CNN forward pass | Jingyu Weng</title>
+<meta name="claude:search" content="A project case study on speeding up a two-layer convolutional neural network on a GPU with CUDA. Visitors replay the before and after runtimes, explore how shared-memory tiles work on an interactive grid, and read timing charts. Deep teal header with coral accents, matching a developer portfolio site.">
+<meta name="description" content="How five CUDA optimizations took a two-layer CNN forward pass from 13.5 seconds to 0.119 seconds.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="project.css">
+<style>
+.race{background:#0b3a46;border:1px solid #2c7380;border-radius:16px;padding:clamp(18px,3vw,28px)}
+.race .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:15px}
+.race .top b{font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.track{height:18px;border-radius:4px;background:#ffffff1a;margin:8px 0 24px;overflow:hidden}
+.track i{display:block;height:100%;background:#5fb3b8;transform-origin:left}
+#passes{display:grid;grid-template-columns:repeat(19,minmax(0,1fr));gap:4px;margin:12px 0 22px}
+#passes i{aspect-ratio:1;border-radius:3px;background:#ffffff1a}
+#passes i.on{background:#ff7a5c}
+.race .foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.race .foot span{font-size:14px;color:#a9cfd0;flex:1 1 14em}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,.8fr);gap:8px clamp(20px,4vw,48px);padding:26px 0;border-top:1px solid var(--line)}
+.steps p{margin:0}
+.steps .res{font-size:15px;color:var(--soft)}
+.steps .res b{display:block;color:var(--ink);font:700 22px/1.2 "Space Grotesk",Inter,sans-serif}
+@media(max-width:860px){.steps li{grid-template-columns:minmax(0,1fr)}}
+#tile{display:block;width:100%;max-width:560px;height:auto;touch-action:pan-y;border-radius:8px;cursor:crosshair;margin-inline:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--soft);margin-top:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+#tileinfo{min-height:4.8em}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main"><div class="wrap">
+  <a class="home" href="../index.html">Jingyu Weng</a>
+  <a href="../index.html#projects">Projects</a>
+  <a href="../index.html#contact">Contact</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div>
+    <p class="meta">Individual course project · CUDA, C++, NSight Compute · January to May 2026</p>
+    <h1>Taking a CNN forward pass from 13.5 seconds to 0.119</h1>
+    <p>The class provided a working but slow GPU implementation of a two-layer convolutional network. The task was to make its forward pass as fast as possible. I applied five optimizations, and the final version runs about 114 times faster on the same class-provided GPU.</p>
+  </div>
+  <div class="race">
+    <div class="top"><span>Starter code, one forward pass</span><b id="clock">13.50 s</b></div>
+    <div class="track"><i id="base"></i></div>
+    <div class="top"><span>Optimized, passes completed</span><b id="count">113</b></div>
+    <div id="passes" aria-hidden="true"></div>
+    <div class="foot"><button class="btn dark" id="run">Run both in real time</button><span>A replay of the measured times. Each square is one full forward pass.</span></div>
+  </div>
+</div></header>
+
+<main>
+<section><div class="wrap">
+  <h2>Most of the gain came from using the GPU properly</h2>
+  <p class="lede">Dividing the output across threads, with the weights already in constant memory, brought both layers down to about 0.255 seconds combined, roughly 53 times faster than the starter code. Three further changes to how data moves cut that by just over half again.</p>
+  <div class="pair">
+    <div><h3>Layer 1 runtime</h3><div class="rows" id="l1"></div></div>
+    <div><h3>Layer 2 runtime</h3><div class="rows" id="l2"></div></div>
+  </div>
+  <p class="note">Each layer has its own scale. Values marked ~ are rounded readings noted during development, and the final values come from the NSight Compute profile. The starter code's 13.5 s is a combined figure, so it isn't split by layer here.</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>The five optimizations</h2>
+  <p class="lede">Listed in the order I applied them.</p>
+  <ol class="steps">
+    <li><h3>Constant memory for the weights</h3><p>Every thread reads the same kernel weights and none of them writes to it. That makes the weights a good fit for constant memory, which is cached, so reads no longer go out to global memory. The copy happens at the start of each forward pass. Copying during setup would have let layer 2 overwrite the weights of layer 1.</p><p class="res"><b>Not timed separately</b>Both layers got faster, but I only recorded times from the next step on.</p></li>
+    <li><h3>Parallel output tiles</h3><p>The starter code left almost all of the GPU idle, with one thread working on each image. I split every output map into 16 × 16 tiles, gave each tile its own thread block, and had each thread compute a single output value.</p><p class="res"><b>13.5 s to ~0.255 s</b>Both layers combined, including the step above.</p></li>
+    <li><h3>Shared memory for the inputs</h3><p>Neighboring outputs depend on nearly the same input pixels, so threads were loading the same values again and again. Now each block loads its patch of input once into fast on-chip memory, and all 256 threads read from there.</p><p class="res"><b>~230 to ~125 ms</b>Layer 2. Layer 1 did not benefit, as covered below.</p></li>
+    <li><h3>A separate kernel for each layer</h3><p>The two layers have different shapes, so one general kernel suited neither. In the layer 1 kernel, each thread computes four output channels together. It reads an input value once and applies it to four sets of weights.</p><p class="res"><b>~34 to ~20 ms</b>Layer 1.</p></li>
+    <li><h3>Partial loop unrolling</h3><p>Profiling showed that layer 2 spent most of its effort in the innermost loops. I wrote out the seven filter rows explicitly and kept the loop over columns, which removes loop overhead from the busiest part of the kernel.</p><p class="res"><b>~125 to 97 ms</b>Layer 2, compared with its last recorded time.</p></li>
+  </ol>
+</div></section>
+
+<section><div class="wrap split">
+  <div>
+    <h2>Why shared memory helps</h2>
+    <p>For a 7 × 7 filter, a 16 × 16 block of outputs needs a 22 × 22 patch of input. Move across the grid to see which inputs a single thread reads.</p>
+    <p>If every thread loads its own window, the block makes 256 × 49 = <strong>12,544</strong> reads from global memory for each input channel. Loading the patch once takes <strong>484</strong>, about 26 times fewer.</p>
+    <p id="tileinfo" aria-live="polite"></p>
+  </div>
+  <figure>
+    <svg id="tile" viewBox="0 0 440 440" tabindex="0" role="application" aria-label="Input patch of 22 by 22 values. Use the arrow keys to move between threads."></svg>
+    <div class="key"><span><i style="background:var(--acc)"></i>Read by the selected thread</span><span><i style="background:var(--teal)"></i>Darker means shared by more threads</span></div>
+    <figcaption>Drawn from the layer 2 dimensions. The counts are arithmetic for one full block, not profiler measurements.</figcaption>
+  </figure>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Letting the profiler choose the last step</h2>
+  <p class="lede">NSight Compute shows how much of a kernel's activity falls on each source line. In layer 2, one multiply-and-add line and the two loops around it dominated, which pointed directly at unrolling.</p>
+  <div class="pair">
+    <div><h3>Before unrolling</h3><div class="rows" id="p1"></div></div>
+    <div><h3>After unrolling</h3><div class="rows" id="p2"></div></div>
+  </div>
+  <p class="note">Share of activity by source line, from the profiler's source view. Lines outside the filter loops are left out, so the values don't add up to 100%.</p>
+</div></section>
+
+<section><div class="wrap pair">
+  <div>
+    <h2>Where it ended up</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Final profile</th><th class="n">Layer 1</th><th class="n">Layer 2</th></tr></thead>
+      <tbody>
+        <tr><td>Duration</td><td class="n">21.54 ms</td><td class="n">97.18 ms</td></tr>
+        <tr><td>Compute throughput</td><td class="n">95.9%</td><td class="n">88.3%</td></tr>
+        <tr><td>Memory throughput</td><td class="n">30.0%</td><td class="n">85.8%</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:20px">Layer 1 looks limited by arithmetic, with memory bandwidth to spare. Layer 2 uses most of both, and it accounts for 82% of the remaining runtime, so any further work would start there.</p>
+  </div>
+  <div>
+    <h2>What the numbers leave open</h2>
+    <p>Layer 1 went from about 25 ms to about 34 ms around the shared-memory change, while layer 2 nearly halved. A dedicated layer 1 kernel more than recovered the loss, but I didn't record what caused it. The same change can help one layer and hurt another, which is a good argument for timing each one separately.</p>
+    <p>The gains are also cumulative. Each optimization was measured on top of the ones before it, so the figures don't show what any one of them would achieve alone.</p>
+  </div>
+</div></section>
+</main>
+
+<div class="next"><div class="wrap">
+  <div><p>Next project</p><a class="big" href="plate-deblurring.html">License plate deblurring on a Raspberry Pi</a></div>
+  <a class="btn dark" href="../index.html#projects">All projects</a>
+</div></div>
+<footer><div class="wrap">© 2026 Jingyu Weng</div></footer>
+
+<script>
+{
+// Bars grow in the first time they scroll into view.
+  const reveal=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('wait');reveal.unobserve(e.target)}}),{threshold:.3});
+  document.querySelectorAll('.rows').forEach(r=>{r.classList.add('wait');reveal.observe(r)});
+
+  const $=id=>document.getElementById(id);
+  const bars=(id,data,max,unit)=>{$(id).innerHTML=data.map(([n,v,label,hot])=>v==null
+    ?`<div class="row"><span>${n}</span><span class="none">${label}</span></div>`
+    :`<div class="row"><span>${n}</span><i class="${hot?'hot':''}" style="width:${v/max*100}%"></i><b>${label}${unit}</b></div>`).join('')};
+  bars('l1',[['Parallel tiles',25,'~25'],['Shared memory',34,'~34'],['Separate kernels',20,'~20'],['Final',21.54,'21.5',1]],34,' ms');
+  bars('l2',[['Parallel tiles',230,'~230'],['Shared memory',125,'~125'],['Separate kernels',null,'Not recorded'],['Final',97.18,'97.2',1]],230,' ms');
+  bars('p1',[['Row loop',8.71,'8.7'],['Column loop',28.44,'28.4'],['Multiply and add',38.78,'38.8',1]],38.78,'%');
+  bars('p2',[8.14,7.43,7.43,7.43,7.43,7.43,8.02].map((v,i)=>['Filter row '+(i+1),v,v.toFixed(1),1]),38.78,'%');
+
+  // Real-time replay of the two measured runtimes.
+  const BASE=13.5,OPT=.11872,N=Math.floor(BASE/OPT);
+  $('passes').innerHTML='<i class="on"></i>'.repeat(N);
+  const cells=[...$('passes').children];
+  const show=t=>{const n=Math.min(N,Math.floor(t/OPT));
+    $('clock').textContent=t.toFixed(2)+' s';$('count').textContent=n;
+    $('base').style.transform=`scaleX(${t/BASE})`;
+    cells.forEach((c,i)=>c.classList.toggle('on',i<n))};
+  $('run').onclick=()=>{const b=$('run'),t0=performance.now();b.disabled=true;b.textContent='Running…';
+    const step=now=>{const t=Math.min(BASE,Math.max(0,(now-t0)/1000));show(t);
+      if(t<BASE)requestAnimationFrame(step);else{b.disabled=false;b.textContent='Run again'}};
+    requestAnimationFrame(step)};
+
+  // Shared-memory tile: 16x16 threads, 7x7 filter, 22x22 input patch.
+  const T=16,K=7,X=T+K-1,S=20,svg=$('tile');
+  const cover=i=>Math.min(i+1,K,X-i);
+  let g='';
+  for(let r=0;r<X;r++)for(let c=0;c<X;c++){const n=cover(r)*cover(c);
+    g+=`<rect x="${c*S+1}" y="${r*S+1}" width="${S-2}" height="${S-2}" rx="3" fill="var(--teal)" fill-opacity="${(.1+.6*n/49).toFixed(2)}"/>`}
+  g+=`<g id="win">${Array.from({length:K*K},(_,i)=>`<rect x="${i%K*S+1}" y="${Math.floor(i/K)*S+1}" width="${S-2}" height="${S-2}" rx="3" fill="var(--acc)"/>`).join('')}</g>`;
+  svg.innerHTML=g;
+  let tx=5,ty=6;
+  const place=(x,y)=>{tx=Math.max(0,Math.min(T-1,x));ty=Math.max(0,Math.min(T-1,y));
+    $('win').setAttribute('transform',`translate(${tx*S} ${ty*S})`);
+    $('tileinfo').textContent=`Thread at row ${ty+1}, column ${tx+1} reads 49 inputs. The thread beside it needs 42 of the same ones.`};
+  const point=e=>{const b=svg.getBoundingClientRect();place(Math.floor((e.clientX-b.left)/b.width*X)-3,Math.floor((e.clientY-b.top)/b.height*X)-3)};
+  svg.addEventListener('pointermove',point);svg.addEventListener('pointerdown',point);
+  svg.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();place(tx+d[0],ty+d[1])}});
+  place(tx,ty);
+}
+</script>
+</body>
+</html>
