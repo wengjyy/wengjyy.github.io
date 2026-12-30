@@ -115,9 +115,7 @@ section h2{font-size:clamp(32px,4vw,44px);margin-bottom:12px}
 .slides::-webkit-scrollbar{display:none}
 .slides:focus-visible{outline:3px solid #ff7a5c;outline-offset:3px}
 .slides figure{flex:0 0 100%;margin:0;scroll-snap-align:start;scroll-snap-stop:always}
-.slides img,.slides .todo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
-.slides .todo{display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center;border:2px dashed #5fb3b8;border-radius:16px 16px 0 0;color:#d6eaea}
-.slides .todo svg{width:48px;height:48px}
+.slides img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 .slides figcaption{padding:12px 18px 14px;font-size:15px;color:#d6eaea}
 .slidenav{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px;font-size:15px;color:#bfe0e0}
 .slidenav span{margin-right:auto;font-variant-numeric:tabular-nums}
@@ -243,14 +241,9 @@ footer .wrap{padding-block:20px}
     </div>
     <div role="group" aria-label="Photos">
       <div class="slides" id="slides" tabindex="0" role="group" aria-label="Photo slideshow. Use the left and right arrow keys to move between photos.">
-        <!-- PLACEHOLDER: replace the div with <img src="photos/..." alt="..."> before publishing -->
-        <figure><div class="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><b>Photo placeholder</b><span>A clear, friendly photo of you</span></div><figcaption>Caption goes here</figcaption></figure>
-        <!-- PLACEHOLDER: replace the div with <img src="photos/..." alt="..."> before publishing -->
-        <figure><div class="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><b>Photo placeholder</b><span>You at the piano or with your trumpet</span></div><figcaption>Caption goes here</figcaption></figure>
-        <!-- PLACEHOLDER: replace the div with <img src="photos/..." alt="..."> before publishing -->
-        <figure><div class="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><b>Photo placeholder</b><span>You working on a project</span></div><figcaption>Caption goes here</figcaption></figure>
-        <!-- PLACEHOLDER: replace the div with <img src="photos/..." alt="..."> before publishing -->
-        <figure><div class="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><b>Photo placeholder</b><span>Your time at Michigan</span></div><figcaption>Caption goes here</figcaption></figure>
+        <figure><img src="photos/graduation.jpg" width="1100" height="1100" alt="Jingyu Weng in a graduation gown with a maize and blue stole"><figcaption>Graduation day at the University of Michigan</figcaption></figure>
+        <figure><img src="photos/bubble-tea.jpg" width="1100" height="1100" alt="Jingyu Weng holding a blender pitcher behind the counter of a bubble tea shop"><figcaption>Making drinks at Vivi Bubble Tea</figcaption></figure>
+        <figure><img src="photos/watch-party.jpg" width="1100" height="1100" alt="Jingyu Weng wearing a fluffy white hat with horns at an esports watch party"><figcaption>At a League of Legends Worlds watch party</figcaption></figure>
       </div>
       <div class="slidenav">
         <span id="slidecount" aria-live="polite"></span>
